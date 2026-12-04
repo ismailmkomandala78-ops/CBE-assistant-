@@ -17,11 +17,11 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-# Weka majina ya models unayotaka kujaribu (anza na model ya haraka/nyepesi)
-MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+# orodha ya modeli(anza na mpya, Kisha mbadala ikiwa moja wapo itagoma)
+MODELS-to-try = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    
 ]
 
 # --- CHAT ---
