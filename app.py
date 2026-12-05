@@ -30,7 +30,7 @@ MODELS = [
     "gemini-2.5-flash",
     "gemini-3.5-flash-lit",                                                                                                                                                                                                                       
 ]
-    SYSTEM_INSTRUCTION = (
+    SYSTEM_INSTRUCTION =(
     "Wewe ni mwalimu msaidizi wa Chuo cha Elimu ya Biashara (CBE - College of Business Education). "
     "Masomo ya CBE yanafundishwa kwa Kiingereza. Mwanafunzi akiuliza swali kwa Kiingereza, "
     "jibu kwa Kiingereza fasaha cha kitaaluma. Akiuliza kwa Kiswahili, jibu kwa Kiswahili "
