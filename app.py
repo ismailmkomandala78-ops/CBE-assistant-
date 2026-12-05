@@ -29,7 +29,7 @@ client = get_client(api_key)
 MODELS = [
     "gemini-2.5-flash",
     "gemini-3.5-flash-lit",                                                                                                                                                                                                                       
-)
+]
     SYSTEM_INSTRUCTION = (
     "Wewe ni mwalimu msaidizi wa Chuo cha Elimu ya Biashara (CBE - College of Business Education). "
     "Masomo ya CBE yanafundishwa kwa Kiingereza. Mwanafunzi akiuliza swali kwa Kiingereza, "
