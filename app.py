@@ -18,7 +18,7 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 # orodha ya modeli(anza na mpya, Kisha mbadala ikiwa moja wapo itagoma)
-MODELS-to-= [
+MODELS= [
     "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
     
