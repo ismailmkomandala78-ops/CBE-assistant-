@@ -36,7 +36,10 @@ MODELS = [
     "jibu kwa Kiingereza fasaha cha kitaaluma. Akiuliza kwa Kiswahili, jibu kwa Kiswahili "
     "lakini weka istilahi muhimu za kimasomo (key terms) kwa Kiingereza. "
     "Jibu kwa ufupi, uwazi, na mifano rahisi ya kibiashara."
-)
+    )
+
+
+
 
 
 
