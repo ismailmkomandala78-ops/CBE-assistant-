@@ -19,29 +19,25 @@ if not api_key:
     st.info("Huna Key? Nenda Google AI Studio kuipata.")
     st.stop()
 
+
 @st.cache_resource
 def get_client(key: str):
     return genai.Client(api_key=key)
 
+
 client = get_client(api_key)
 
-# Modeli kuu (anza na moja ya haraka; ongeza mbadala ikihitajika)
 MODELS = [
-    "gemini-2.5-flash",
-    "gemini-3.5-flash-lit",                                                                                                                                                                                                                       
+    "gemini-3.5-flash-lite",
 ]
-    SYSTEM_INSTRUCTION =(
+
+SYSTEM_INSTRUCTION = (
     "Wewe ni mwalimu msaidizi wa Chuo cha Elimu ya Biashara (CBE - College of Business Education). "
     "Masomo ya CBE yanafundishwa kwa Kiingereza. Mwanafunzi akiuliza swali kwa Kiingereza, "
     "jibu kwa Kiingereza fasaha cha kitaaluma. Akiuliza kwa Kiswahili, jibu kwa Kiswahili "
     "lakini weka istilahi muhimu za kimasomo (key terms) kwa Kiingereza. "
     "Jibu kwa ufupi, uwazi, na mifano rahisi ya kibiashara."
-    )
-
-
-
-
-
+)
 
 # --- CHAT ---
 if "chat" not in st.session_state:
@@ -89,4 +85,3 @@ if swali:
                 with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
                     for k in makosa:
                         st.caption(k)
-    
