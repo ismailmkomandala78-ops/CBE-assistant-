@@ -66,4 +66,4 @@ if swali:
                 with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
                     for k in makosa:
                         st.caption(k)
-    
+
