@@ -6,7 +6,7 @@ st.set_page_config(page_title="Tzaim AI", page_icon="🎓")
 st.title("🎓 Tzaim AI")
 st.write(
     "Msaidizi wa majaribio wa kujifunzia dhana za masomo "
-    "(ikiwemo masomo ya biashara na CBE). Sio mfumo rasmi wa chuo."
+    
 )
 
 # --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
