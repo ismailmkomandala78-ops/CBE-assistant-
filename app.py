@@ -10,8 +10,7 @@ st.markdown("""
 .main { background-color: #FFFFFF; }
 h1 { text-align: center; color: #0077B6; font-size: 48px !important; }
 h3 { text-align: center; color: #333; }
-div[data-testid="stChatMessage"]:nth-child(odd) { background-color: #FFE8CC; border-radius: 15px; }
-div[data-testid="stChatMessage"]:nth-child(even) { background-color: #D6F0FF; border-radius: 15px; }
+
 </style>
 """, unsafe_allow_html=True)
 
