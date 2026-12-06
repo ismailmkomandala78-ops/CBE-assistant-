@@ -13,10 +13,6 @@ h3 { text-align: center; color: #333; }
 
 </style>
 """, unsafe_allow_html=True)
-
-st.markdown("<h1>Tzaim <span style='color:#FF8C00'>AI</span> 🎓</h1>", unsafe_allow_html=True)
-st.markdown("<h3>Jifunze Biashara Kama ChatGPT<br>Uliza Swali Lolote la CBE</h3>", unsafe_allow_html=True)
-st.markdown("<p style='text-align:center; background:#FF8C00; color:white; padding:12px; border-radius:20px; font-weight:bold;'>Karibu Darasani! Uliza Swali, Pata Jibu Papo Hapo</p>", unsafe_allow_html=True)
 st.write("Msaidizi wa majaribio wa kujifunzia dhana za masomo (ikiwemo masomo ya biashara, uchumi, na taaluma mbalimbali). Sio mfumo rasmi wa taasisi yoyote.")
 
 # --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
