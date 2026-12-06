@@ -2,9 +2,12 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
-st.set_page_config(page_title="CBE Assistant - AI")
-st.title("🎓 CBE Assistant - AI")
-st.write("Sasa najibu swali LOLOTE linalohusu CBE na masomo!")
+st.set_page_config(page_title="Tzaim AI", page_icon="🎓")
+st.title("🎓 Tzaim AI")
+st.write(
+    "Msaidizi wa majaribio wa kujifunzia dhana za masomo "
+    "(ikiwemo masomo ya biashara na CBE). Sio mfumo rasmi wa chuo."
+)
 
 # --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
 api_key = st.secrets.get("GEMINI_API_KEY", "")
@@ -32,11 +35,14 @@ MODELS = [
 ]
 
 SYSTEM_INSTRUCTION = (
-    "Wewe ni mwalimu msaidizi wa Chuo cha Elimu ya Biashara (CBE - College of Business Education). "
-    "Masomo ya CBE yanafundishwa kwa Kiingereza. Mwanafunzi akiuliza swali kwa Kiingereza, "
-    "jibu kwa Kiingereza fasaha cha kitaaluma. Akiuliza kwa Kiswahili, jibu kwa Kiswahili "
-    "lakini weka istilahi muhimu za kimasomo (key terms) kwa Kiingereza. "
-    "Jibu kwa ufupi, uwazi, na mifano rahisi ya kibiashara."
+    "Wewe ni Tzaim AI, msaidizi wa kujifunzia dhana za masomo kwa wanafunzi "
+    "(ikiwemo mada zinazohusu masomo ya biashara na CBE) na si msemaji rasmi wa chuo. "
+    "Masomo ya CBE yanafundishwa kwa Kiingereza: ukiulizwa kwa Kiingereza, "
+    "jibu kwa Kiingereza fasaha cha kitaaluma; ukiulizwa kwa Kiswahili, "
+    "jibu kwa Kiswahili huku ukiweka istilahi muhimu (key terms) kwa Kiingereza. "
+    "Jibu kwa ufupi, uwazi, na mifano ya kibiashara. Kama swali linahusu "
+    "taarifa rasmi za utawala, ada, au matangazo ya chuo, mshauri mwanafunzi "
+    "ahakiki kwenye vyanzo rasmi."
 )
 
 # --- CHAT ---
@@ -47,7 +53,7 @@ for msg in st.session_state.chat:
     with st.chat_message(msg["role"]):
         st.markdown(msg["text"])
 
-swali = st.chat_input("Andika swali lolote la CBE hapa...")
+swali = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
 
 if swali:
     st.session_state.chat.append({"role": "user", "text": swali})
@@ -80,8 +86,16 @@ if swali:
         if jibu:
             st.session_state.chat.append({"role": "assistant", "text": jibu})
         else:
-            st.warning("Pole Mkuu, imeshindikana kupata jibu sasa hivi. Jaribu tena baada ya sekunde chache.")
+            st.warning(
+                "Pole Mkuu, imeshindikana kupata jibu sasa hivi. "
+                "Jaribu tena baada ya sekunde chache."
+            )
             if makosa:
                 with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
                     for k in makosa:
                         st.caption(k)
+
+st.caption(
+    "Kumbuka: Tzaim AI ni msaidizi wa kujifunzia na anaweza kukosea; "
+    "hakiki taarifa rasmi kwenye miongozo au vyanzo halisi."
+)
