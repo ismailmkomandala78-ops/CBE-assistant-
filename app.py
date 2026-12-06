@@ -2,13 +2,23 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
-st.set_page_config(page_title="Tzaim AI", page_icon="🎓")
-st.title("🎓 Tzaim AI")
-st.write(
-    "Msaidizi wa majaribio wa kujifunzia dhana za masomo "
-    "(ikiwemo masomo ya biashara, uchumi, na taaluma mbalimbali). "
-    "Sio mfumo rasmi wa taasisi yoyote."
-)
+st.set_page_config(page_title="Tzaim AI", page_icon="🎓", layout="centered")
+
+# --- MUONEKANO MPYA KAMA KWENYE PICHA ---
+st.markdown("""
+<style>
+.main { background-color: #FFFFFF; }
+h1 { text-align: center; color: #0077B6; font-size: 48px !important; }
+h3 { text-align: center; color: #333; }
+div[data-testid="stChatMessage"]:nth-child(odd) { background-color: #FFE8CC; border-radius: 15px; }
+div[data-testid="stChatMessage"]:nth-child(even) { background-color: #D6F0FF; border-radius: 15px; }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("<h1>Tzaim <span style='color:#FF8C00'>AI</span> 🎓</h1>", unsafe_allow_html=True)
+st.markdown("<h3>Jifunze Biashara Kama ChatGPT<br>Uliza Swali Lolote la CBE</h3>", unsafe_allow_html=True)
+st.markdown("<p style='text-align:center; background:#FF8C00; color:white; padding:12px; border-radius:20px; font-weight:bold;'>Karibu Darasani! Uliza Swali, Pata Jibu Papo Hapo</p>", unsafe_allow_html=True)
+st.write("Msaidizi wa majaribio wa kujifunzia dhana za masomo (ikiwemo masomo ya biashara, uchumi, na taaluma mbalimbali). Sio mfumo rasmi wa taasisi yoyote.")
 
 # --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
 api_key = st.secrets.get("GEMINI_API_KEY", "")
@@ -23,11 +33,9 @@ if not api_key:
     st.info("Huna Key? Nenda Google AI Studio kuipata.")
     st.stop()
 
-
 @st.cache_resource
 def get_client(key: str):
     return genai.Client(api_key=key)
-
 
 client = get_client(api_key)
 
@@ -74,7 +82,6 @@ with st.expander("📷 Pakia picha au screenshot (hiari - unaweza kutuma bila ku
 
 swali_maandishi = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
 
-# Amua kama mtumiaji ametuma kwa chat_input au kwa kitufe cha picha
 maudhui_kwa_ai = None
 ujumbe_wa_kuonyesha = None
 picha_bytes_kwa_historia = None
@@ -105,8 +112,6 @@ elif tuma_picha_peke_yake and uploaded_image is not None:
         image_part,
         "Read the content in this academic image. Reply in the same language used in the image (if the question in the image is in English, answer in English; if in Swahili, answer in Swahili). Explain clearly and concisely.",
     ]
-
-
 
 if maudhui_kwa_ai is not None:
     st.session_state.chat.append(
