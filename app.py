@@ -97,7 +97,7 @@ elif tuma_picha_peke_yake and uploaded_image is not None:
         data=picha_bytes_kwa_historia,
         mime_type=uploaded_image.type or "image/jpeg",
     )
-        ujumbe_wa_kuonyesha = (
+            ujumbe_wa_kuonyesha = (
         "Nimepakia picha bila swali la maandishi. "
         "Tafadhali nisaidie kuelewa au kujibu kilichomo kwenye picha hii."
     )
@@ -105,6 +105,7 @@ elif tuma_picha_peke_yake and uploaded_image is not None:
         image_part,
         "Read the content in this academic image. Reply in the same language used in the image (if the question in the image is in English, answer in English; if in Swahili, answer in Swahili). Explain clearly and concisely.",
     ]
+
 
 
 if maudhui_kwa_ai is not None:
