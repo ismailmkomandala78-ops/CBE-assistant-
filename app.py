@@ -13,7 +13,7 @@ h3 { text-align: center; color: #333; }
 
 </style>
 """, unsafe_allow_html=True)
-st.write("Msaidizi wa majaribio wa kujifunzia dhana za masomo (ikiwemo masomo ya biashara, uchumi, na taaluma mbalimbali). Sio mfumo rasmi wa taasisi yoyote.")
+st.title("🎓 Tzaim AI")
 
 # --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
 api_key = st.secrets.get("GEMINI_API_KEY", "")
