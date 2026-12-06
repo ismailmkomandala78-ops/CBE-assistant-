@@ -50,8 +50,8 @@ SYSTEM_INSTRUCTION = (
     "bila kuandika swali, soma kilichopo kwenye picha na utoe maelezo au jibu "
     "la kimasomo kwa ufupi na ufasaha. Kama swali linahusu taarifa rasmi za "
     "utawala, ada, au matangazo ya chuo, mshauri mwanafunzi ahakiki kwenye "
-    "vyanzo rasmi."
-)
+    "vyanzo rasmi." )
+
 
 # --- CHAT ---
 if "chat" not in st.session_state:
