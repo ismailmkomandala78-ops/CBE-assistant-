@@ -101,9 +101,9 @@ elif tuma_picha_peke_yake and uploaded_image is not None:
         "Nimepakia picha bila swali la maandishi. "
         "Tafadhali nisaidie kuelewa au kujibu kilichomo kwenye picha hii."
     )
-    maudhui_kwa_ai = [
+        maudhui_kwa_ai = [
         image_part,
-        "Soma kilicho kwenye picha hii ya kimasomo na ujibu swali au ufafanue dhana iliyopo kwa ufupi na ufasaha.",
+        "Read the content in this academic image. Reply in the same language used in the image (if the question in the image is in English, answer in English; if in Swahili, answer in Swahili). Explain clearly and concisely.",
     ]
 
 if maudhui_kwa_ai is not None:
