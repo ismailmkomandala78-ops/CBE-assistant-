@@ -6,7 +6,8 @@ st.set_page_config(page_title="Tzaim AI", page_icon="🎓")
 st.title("🎓 Tzaim AI")
 st.write(
     "Msaidizi wa majaribio wa kujifunzia dhana za masomo "
-    
+    "(ikiwemo masomo ya biashara, uchumi, na taaluma mbalimbali). "
+    "Sio mfumo rasmi wa taasisi yoyote."
 )
 
 # --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
@@ -36,13 +37,17 @@ MODELS = [
 
 SYSTEM_INSTRUCTION = (
     "Wewe ni Tzaim AI, msaidizi wa kujifunzia dhana za masomo kwa wanafunzi "
-    "(ikiwemo mada zinazohusu masomo ya biashara na CBE) na si msemaji rasmi wa chuo. "
-    "Masomo ya CBE yanafundishwa kwa Kiingereza: ukiulizwa kwa Kiingereza, "
-    "jibu kwa Kiingereza fasaha cha kitaaluma; ukiulizwa kwa Kiswahili, "
-    "jibu kwa Kiswahili huku ukiweka istilahi muhimu (key terms) kwa Kiingereza. "
-    "Jibu kwa ufupi, uwazi, na mifano ya kibiashara. Kama swali linahusu "
-    "taarifa rasmi za utawala, ada, au matangazo ya chuo, mshauri mwanafunzi "
-    "ahakiki kwenye vyanzo rasmi."
+    "(ikiwemo masomo ya biashara, uhasibu, manunuzi, masoko, fedha, na taaluma "
+    "mbalimbali) na si msemaji rasmi wa taasisi yoyote. "
+    "Masomo mengi ya biashara na vyuo hufundishwa kwa Kiingereza: ukiulizwa "
+    "kwa Kiingereza, jibu kwa Kiingereza fasaha cha kitaaluma; ukiulizwa kwa "
+    "Kiswahili, jibu kwa Kiswahili huku ukiweka istilahi muhimu (key terms) "
+    "kwa Kiingereza. Jibu kwa ufupi, uwazi, na mifano rahisi ya kibiashara. "
+    "Mwanafunzi akituma picha (mfano screenshot ya swali au maelezo ya somo) "
+    "bila kuandika swali, soma kilichopo kwenye picha na utoe maelezo au jibu "
+    "la kimasomo kwa ufupi na ufasaha. Kama swali linahusu taarifa rasmi za "
+    "utawala, ada, au matangazo ya chuo, mshauri mwanafunzi ahakiki kwenye "
+    "vyanzo rasmi."
 )
 
 # --- CHAT ---
@@ -51,14 +56,68 @@ if "chat" not in st.session_state:
 
 for msg in st.session_state.chat:
     with st.chat_message(msg["role"]):
+        if msg.get("image"):
+            st.image(msg["image"], caption="Picha iliyotumwa", use_container_width=True)
         st.markdown(msg["text"])
 
-swali = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
+# --- SEHEMU YA KUPAKIA PICHA / SCREENSHOT ---
+with st.expander("📷 Pakia picha au screenshot (hiari - unaweza kutuma bila kuandika swali)"):
+    uploaded_image = st.file_uploader(
+        "Chagua picha ya swali au maelezo",
+        type=["png", "jpg", "jpeg", "webp"],
+        key="picha_uploader",
+    )
+    tuma_picha_peke_yake = False
+    if uploaded_image is not None:
+        st.image(uploaded_image, caption="Hakikisho la picha", use_container_width=True)
+        tuma_picha_peke_yake = st.button("📤 Tuma picha hii sasa (bila kuandika swali)")
 
-if swali:
-    st.session_state.chat.append({"role": "user", "text": swali})
+swali_maandishi = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
+
+# Amua kama mtumiaji ametuma kwa chat_input au kwa kitufe cha picha
+maudhui_kwa_ai = None
+ujumbe_wa_kuonyesha = None
+picha_bytes_kwa_historia = None
+
+if swali_maandishi:
+    ujumbe_wa_kuonyesha = swali_maandishi
+    if uploaded_image is not None:
+        picha_bytes_kwa_historia = uploaded_image.getvalue()
+        image_part = types.Part.from_bytes(
+            data=picha_bytes_kwa_historia,
+            mime_type=uploaded_image.type or "image/jpeg",
+        )
+        maudhui_kwa_ai = [image_part, swali_maandishi]
+    else:
+        maudhui_kwa_ai = swali_maandishi
+
+elif tuma_picha_peke_yake and uploaded_image is not None:
+    picha_bytes_kwa_historia = uploaded_image.getvalue()
+    image_part = types.Part.from_bytes(
+        data=picha_bytes_kwa_historia,
+        mime_type=uploaded_image.type or "image/jpeg",
+    )
+    ujumbe_wa_kuonyesha = (
+        "Nimepakia picha bila swali la maandishi. "
+        "Tafadhali nisaidie kuelewa au kujibu kilichomo kwenye picha hii."
+    )
+    maudhui_kwa_ai = [
+        image_part,
+        "Soma kilicho kwenye picha hii ya kimasomo na ujibu swali au ufafanue dhana iliyopo kwa ufupi na ufasaha.",
+    ]
+
+if maudhui_kwa_ai is not None:
+    st.session_state.chat.append(
+        {
+            "role": "user",
+            "text": ujumbe_wa_kuonyesha,
+            "image": picha_bytes_kwa_historia,
+        }
+    )
     with st.chat_message("user"):
-        st.markdown(swali)
+        if picha_bytes_kwa_historia:
+            st.image(picha_bytes_kwa_historia, caption="Picha iliyotumwa", use_container_width=True)
+        st.markdown(ujumbe_wa_kuonyesha)
 
     with st.chat_message("assistant"):
         jibu = None
@@ -68,7 +127,7 @@ if swali:
             try:
                 stream = client.models.generate_content_stream(
                     model=model_name,
-                    contents=swali,
+                    contents=maudhui_kwa_ai,
                     config=types.GenerateContentConfig(
                         system_instruction=SYSTEM_INSTRUCTION,
                         temperature=0.4,
