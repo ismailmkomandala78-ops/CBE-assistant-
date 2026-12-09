@@ -126,7 +126,7 @@ if maudhui_kwa_ai is not None:
                     model=model_name,
                     contents=maudhui_kwa_ai,
                     config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.1, max_output_tokens=400)
-                    ),
+                    
                 )
                 jibu = st.write_stream(
                     chunk.text for chunk in stream if chunk.text
