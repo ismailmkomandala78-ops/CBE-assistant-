@@ -125,9 +125,7 @@ if maudhui_kwa_ai is not None:
                 stream = client.models.generate_content_stream(
                     model=model_name,
                     contents=maudhui_kwa_ai,
-                    config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_INSTRUCTION,
-                        temperature=0.4,
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.1, max_output_tokens=400)
                     ),
                 )
                 jibu = st.write_stream(
