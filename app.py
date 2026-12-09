@@ -38,15 +38,14 @@ MODELS = [
     "gemini-3.5-flash-lite",
 ]
 
-SYSTEM_INSTRUCTION = (
-    "Wewe ni Tzaim AI, msaidizi wa masomo YOTE. "
-    "KATAZO KUBWA: Usitoe mfano wa biashara kamwe, isipokuwa mwanafunzi mwenyewe ameuliza swali la biashara. "
-    "Usianze na 'Simple Business Example' au 'Business Example' au 'Real-World Business'. "
-    "Usimalize jibu lako na 'Kumbuka: Tzaim AI ni msaidizi...' au disclaimer yoyote. "
-    "Jibu swali lenyewe tu, kwa ufupi, maneno 120 tu. "
-    "Ukiulizwa Biology, jibu Biology tu. Ukiulizwa Hisabati, jibu Hisabati tu."
-)
 
+SYSTEM_INSTRUCTION = (
+    "You are Tzaim AI, a learning assistant for ALL subjects, including Business. "
+    "RULE 1: If the student asks a BUSINESS question like 'Nipe mpango wa biashara', 'What is profit', 'Nipe wazo la biashara' - ANSWER IT FULLY with business examples. Do NOT refuse. "
+    "RULE 2: If the student asks a NON-BUSINESS question like Biology, Chemistry, History - answer ONLY that subject. Do NOT add a business example. "
+    "RULE 3: Reply in the same language the student used. English -> English, Swahili -> Swahili. "
+    "Answer short, max 120 words. No 'Kumbuka' disclaimer at the end."
+)
 
 # --- CHAT ---
 if "chat" not in st.session_state:
