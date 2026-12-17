@@ -1,154 +1,123 @@
+import time
 import streamlit as st
 from google import genai
-from google.genai import types
+from google.genai.errors import APIError
 
-st.set_page_config(page_title="Tzaim AI", page_icon="🎓", layout="centered")
+st.set_page_config(page_title="Tzaim AI", page_icon="🤖")
+st.title("Tzaim AI")
 
-# --- MUONEKANO MPYA KAMA KWENYE PICHA ---
-st.markdown("""
-<style>
-.main { background-color: #FFFFFF; }
-h1 { text-align: center; color: #0077B6; font-size: 48px !important; }
-h3 { text-align: center; color: #333; }
+client = genai.Client()
 
-</style>
-""", unsafe_allow_html=True)
-st.title("🎓 Tzaim AI")
-
-# --- CHUKUA API KEY KUTOKA STREAMLIT SECRETS ---
-api_key = st.secrets.get("GEMINI_API_KEY", "")
-
-if not api_key:
-    st.sidebar.header("🔑 Setting")
-    api_key = st.sidebar.text_input("Weka API Key yako", type="password")
-    st.sidebar.caption("Key yako haionekani kwa wengine.")
-
-if not api_key:
-    st.warning("Weka GEMINI_API_KEY kwenye Streamlit Secrets au hapo pembeni kuanza.")
-    st.info("Huna Key? Nenda Google AI Studio kuipata.")
-    st.stop()
-
-@st.cache_resource
-def get_client(key: str):
-    return genai.Client(api_key=key)
-
-client = get_client(api_key)
-
-MODELS = [
+MODELS_TO_TRY = [
     "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
 ]
 
-
 SYSTEM_INSTRUCTION = (
-    "You are Tzaim AI, a learning assistant for ALL subjects, including Business. "
-    "RULE 1: If the student asks a BUSINESS question like 'Nipe mpango wa biashara', 'What is profit', 'Nipe wazo la biashara' - ANSWER IT FULLY with business examples. Do NOT refuse. "
-    "RULE 2: If the student asks a NON-BUSINESS question like Biology, Chemistry, History - answer ONLY that subject. Do NOT add a business example. "
-    "RULE 3: Reply in the same language the student used. English -> English, Swahili -> Swahili. "
-    "Answer short, max 120 words. No 'Kumbuka' disclaimer at the end."
+    "Wewe ni Tzaim AI, msaidizi wa kujifunzia na kujibu maswali ya kimasomo "
+    "au dhana mbalimbali kwa uwazi na usahihi. Kumbusha watumiaji kuhakiki "
+    "taarifa rasmi kwenye miongozo au vyanzo halisi inapohitajika."
 )
 
-# --- CHAT ---
-if "chat" not in st.session_state:
-    st.session_state.chat = []
 
-for msg in st.session_state.chat:
+def generate_resilient_response(contents):
+    last_error = None
+
+    for model_name in MODELS_TO_TRY:
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config={
+                        "system_instruction": SYSTEM_INSTRUCTION,
+                    },
+                )
+                return response.text, model_name, None
+            except APIError as e:
+                last_error = e
+                # Jaribu tena kwa 503 (seva imejaa) au 429 (rate limit)
+                if e.code in (503, 429) and attempt < 2:
+                    time.sleep(2 ** attempt)  # husubiri sekunde 1, kisha 2
+                    continue
+                break  # hamia modeli inayofuata kama imeshindikana hapa
+            except Exception as e:
+                last_error = e
+                break
+
+    return None, None, f"{MODELS_TO_TRY[0]}: {last_error}"
+
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+# Onyesha ujumbe wa awali
+for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
-        if msg.get("image"):
-            st.image(msg["image"], caption="Picha iliyotumwa", use_container_width=True)
-        st.markdown(msg["text"])
+        st.markdown(msg["content"])
+        if msg.get("error_details"):
+            with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
+                st.code(msg["error_details"], language="text")
 
-# --- SEHEMU YA KUPAKIA PICHA / SCREENSHOT ---
-with st.expander("📷 Pakia picha au screenshot (hiari - unaweza kutuma bila kuandika swali)"):
-    uploaded_image = st.file_uploader(
-        "Chagua picha ya swali au maelezo",
-        type=["png", "jpg", "jpeg", "webp"],
-        key="picha_uploader",
-    )
-    tuma_picha_peke_yake = False
-    if uploaded_image is not None:
-        st.image(uploaded_image, caption="Hakikisho la picha", use_container_width=True)
-        tuma_picha_peke_yake = st.button("📤 Tuma picha hii sasa (bila kuandika swali)")
+uploaded_image = st.file_uploader(
+    "Pakia picha au screenshot (hiari)",
+    type=["png", "jpg", "jpeg", "webp"],
+)
 
-swali_maandishi = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
+prompt = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
 
-maudhui_kwa_ai = None
-ujumbe_wa_kuonyesha = None
-picha_bytes_kwa_historia = None
+if prompt:
+    user_display = prompt if not uploaded_image else f"{prompt}\n\n*(Picha imeambatishwa: {uploaded_image.name})*"
+    st.session_state.messages.append({"role": "user", "content": user_display})
 
-if swali_maandishi:
-    ujumbe_wa_kuonyesha = swali_maandishi
-    if uploaded_image is not None:
-        picha_bytes_kwa_historia = uploaded_image.getvalue()
-        image_part = types.Part.from_bytes(
-            data=picha_bytes_kwa_historia,
-            mime_type=uploaded_image.type or "image/jpeg",
-        )
-        maudhui_kwa_ai = [image_part, swali_maandishi]
-    else:
-        maudhui_kwa_ai = swali_maandishi
-
-elif tuma_picha_peke_yake and uploaded_image is not None:
-    picha_bytes_kwa_historia = uploaded_image.getvalue()
-    image_part = types.Part.from_bytes(
-        data=picha_bytes_kwa_historia,
-        mime_type=uploaded_image.type or "image/jpeg",
-    )
-    ujumbe_wa_kuonyesha = (
-        "Nimepakia picha bila swali la maandishi. "
-        "Tafadhali nisaidie kuelewa au kujibu kilichomo kwenye picha hii."
-    )
-    maudhui_kwa_ai = [
-        image_part,
-        "Read the content in this academic image. Reply in the same language used in the image (if the question in the image is in English, answer in English; if in Swahili, answer in Swahili). Explain clearly and concisely.",
-    ]
-
-if maudhui_kwa_ai is not None:
-    st.session_state.chat.append(
-        {
-            "role": "user",
-            "text": ujumbe_wa_kuonyesha,
-            "image": picha_bytes_kwa_historia,
-        }
-    )
     with st.chat_message("user"):
-        if picha_bytes_kwa_historia:
-            st.image(picha_bytes_kwa_historia, caption="Picha iliyotumwa", use_container_width=True)
-        st.markdown(ujumbe_wa_kuonyesha)
+        st.markdown(prompt)
+        if uploaded_image is not None:
+            st.image(uploaded_image, caption=uploaded_image.name, use_container_width=True)
+
+    # Andaa contents kwa ajili ya google-genai SDK
+    contents = [prompt]
+    if uploaded_image is not None:
+        image_bytes = uploaded_image.getvalue()
+        contents.append(
+            genai.types.Part.from_bytes(
+                data=image_bytes,
+                mime_type=uploaded_image.type,
+            )
+        )
 
     with st.chat_message("assistant"):
-        jibu = None
-        makosa = []
+        with st.spinner("Tzaim AI anafikiri..."):
+            reply_text, used_model, error_details = generate_resilient_response(contents)
 
-        for model_name in MODELS:
-            try:
-                stream = client.models.generate_content_stream(
-                    model=model_name,
-                    contents=maudhui_kwa_ai,
-                    config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.1, max_output_tokens=400)
-                    
-                )
-                jibu = st.write_stream(
-                    chunk.text for chunk in stream if chunk.text
-                )
-                if jibu:
-                    break
-            except Exception as e:
-                makosa.append(f"{model_name}: {e}")
-                continue
-
-        if jibu:
-            st.session_state.chat.append({"role": "assistant", "text": jibu})
-        else:
-            st.warning(
-                "Pole Mkuu, imeshindikana kupata jibu sasa hivi. "
-                "Jaribu tena baada ya sekunde chache."
+        if reply_text:
+            st.markdown(reply_text)
+            st.caption(
+                f"Modeli iliyotumika: `{used_model}` · Kumbuka: Tzaim AI ni msaidizi wa "
+                "kujifunzia na anaweza kukosea; hakiki taarifa rasmi kwenye miongozo au vyanzo halisi."
             )
-            if makosa:
-                with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
-                    for k in makosa:
-                        st.caption(k)
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": reply_text,
+                    "error_details": None,
+                }
+            )
+        else:
+            friendly_msg = (
+                "Hali hii ni ya muda mfupi tu. Ili kutatua hili, subiri kwa sekunde chache "
+                "au jaribu kutuma tena swali lako.\n\n"
+                "> Pole Mkuu, imeshindikana kupata jibu sasa hivi. Jaribu tena baada ya sekunde chache."
+            )
+            st.markdown(friendly_msg)
+            with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
+                st.code(error_details, language="text")
 
-st.caption(
-    "Kumbuka: Tzaim AI ni msaidizi wa kujifunzia na anaweza kukosea; "
-    "hakiki taarifa rasmi kwenye miongozo au vyanzo halisi."
-    )
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": friendly_msg,
+                    "error_details": error_details,
+                }
+)
+    
