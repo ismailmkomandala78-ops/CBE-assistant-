@@ -1,6 +1,7 @@
 import time
 import streamlit as st
 from google import genai
+from google.genai import types
 from google.genai.errors import APIError
 
 st.set_page_config(page_title="Tzaim AI", page_icon="🤖")
@@ -29,7 +30,9 @@ def generate_resilient_response(contents):
                 response = client.models.generate_content(
                     model=model_name,
                     contents=contents,
-                    config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.1, max_output_tokens=400)
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_INSTRUCTION,
+                    ),
                 )
                 return response.text, model_name, None
             except APIError as e:
@@ -65,7 +68,11 @@ uploaded_image = st.file_uploader(
 prompt = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
 
 if prompt:
-    user_display = prompt if not uploaded_image else f"{prompt}\n\n*(Picha imeambatishwa: {uploaded_image.name})*"
+    user_display = (
+        prompt
+        if not uploaded_image
+        else f"{prompt}\n\n*(Picha imeambatishwa: {uploaded_image.name})*"
+    )
     st.session_state.messages.append({"role": "user", "content": user_display})
 
     with st.chat_message("user"):
@@ -77,10 +84,11 @@ if prompt:
     contents = [prompt]
     if uploaded_image is not None:
         image_bytes = uploaded_image.getvalue()
+        mime_type = uploaded_image.type or "image/jpeg"
         contents.append(
-            genai.types.Part.from_bytes(
+            types.Part.from_bytes(
                 data=image_bytes,
-                mime_type=uploaded_image.type,
+                mime_type=mime_type,
             )
         )
 
@@ -117,5 +125,4 @@ if prompt:
                     "content": friendly_msg,
                     "error_details": error_details,
                 }
-)
-    
+            )
