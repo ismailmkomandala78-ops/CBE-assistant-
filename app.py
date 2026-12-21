@@ -14,15 +14,64 @@ MODELS_TO_TRY = [
     "gemini-3.8-flash",
 ]
 
-SYSTEM_INSTRUCTION = (
-    "Wewe ni Tzaim AI, msaidizi wa kujifunzia na kujibu maswali ya kimasomo "
-    "au dhana mbalimbali kwa uwazi na usahihi. Kumbusha watumiaji kuhakiki "
-    "taarifa rasmi kwenye miongozo au vyanzo halisi inapohitajika."
-)
+LENGTH_PROFILES = {
+    "Fupi": {
+        "max_output_tokens": 300,
+        "thinking_level": types.ThinkingLevel.MINIMAL,
+        "rule": "Keep the answer very brief and direct (2-4 short bullets or a quick summary).",
+    },
+    "Kawaida": {
+        "max_output_tokens": 700,
+        "thinking_level": types.ThinkingLevel.MINIMAL,
+        "rule": "Keep the answer concise, clear, and scannable with short sections.",
+    },
+    "Kirefu": {
+        "max_output_tokens": 1800,
+        "thinking_level": types.ThinkingLevel.LOW,
+        "rule": "Give a thorough, step-by-step explanation with examples where helpful.",
+    },
+}
+
+with st.sidebar:
+    st.header("Mipangilio ya Majibu")
+    response_length = st.radio(
+        "Urefu wa jibu",
+        options=["Fupi", "Kawaida", "Kirefu"],
+        index=1,
+    )
+    if st.button("Futa historia ya chat", use_container_width=True):
+        st.session_state.messages = []
+        st.session_state.last_request = None
+        st.rerun()
 
 
-def generate_resilient_response(contents):
+def build_system_instruction(length_label: str) -> str:
+    profile = LENGTH_PROFILES[length_label]
+    return (
+        "You are Tzaim AI, a study assistant for students and general concepts. "
+        "Always reply in the exact same language as the user's latest message "
+        "(English if asked in English, Swahili if asked in Swahili). "
+        f"{profile['rule']} "
+        "Remind users to verify official rules or sources when needed."
+    )
+
+
+def build_contents(prompt_text: str, image_bytes=None, mime_type=None):
+    contents = [prompt_text]
+    if image_bytes:
+        contents.append(
+            types.Part.from_bytes(
+                data=image_bytes,
+                mime_type=mime_type or "image/jpeg",
+            )
+        )
+    return contents
+
+
+def generate_resilient_response(contents, length_label: str):
     last_error = None
+    profile = LENGTH_PROFILES[length_label]
+    system_instruction = build_system_instruction(length_label)
 
     for model_name in MODELS_TO_TRY:
         for attempt in range(3):
@@ -30,16 +79,21 @@ def generate_resilient_response(contents):
                 response = client.models.generate_content(
                     model=model_name,
                     contents=contents,
-                    config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.1, max_output_tokens=400)
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        max_output_tokens=profile["max_output_tokens"],
+                        thinking_config=types.ThinkingConfig(
+                            thinking_level=profile["thinking_level"],
+                        ),
+                    ),
                 )
                 return response.text, model_name, None
             except APIError as e:
                 last_error = e
-                # Jaribu tena kwa 503 (seva imejaa) au 429 (rate limit)
                 if e.code in (503, 429) and attempt < 2:
-                    time.sleep(2 ** attempt)  # husubiri sekunde 1, kisha 2
+                    time.sleep(2 ** attempt)
                     continue
-                break  # hamia modeli inayofuata kama imeshindikana hapa
+                break
             except Exception as e:
                 last_error = e
                 break
@@ -49,14 +103,49 @@ def generate_resilient_response(contents):
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "last_request" not in st.session_state:
+    st.session_state.last_request = None
 
-# Onyesha ujumbe wa awali
-for msg in st.session_state.messages:
+for i, msg in enumerate(st.session_state.messages):
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
+        if msg.get("meta"):
+            st.caption(msg["meta"])
         if msg.get("error_details"):
-            with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
+            with st.expander("Angalia maelezo ya hitilafu"):
                 st.code(msg["error_details"], language="text")
+
+        is_last_assistant = (
+            msg["role"] == "assistant"
+            and i == len(st.session_state.messages) - 1
+            and st.session_state.last_request is not None
+        )
+        if is_last_assistant:
+            cols = st.columns(3)
+            for idx, opt in enumerate(["Fupi", "Kawaida", "Kirefu"]):
+                if cols[idx].button(f"Badili: {opt}", key=f"rewrite_{opt}_{i}", use_container_width=True):
+                    req = st.session_state.last_request
+                    contents = build_contents(
+                        req["prompt"], req["image_bytes"], req["mime_type"]
+                    )
+                    with st.spinner(f"Inaandika upya ({opt})..."):
+                        reply_text, used_model, error_details = generate_resilient_response(
+                            contents, opt
+                        )
+                    if reply_text:
+                        meta_caption = (
+                            f"Modeli: `{used_model}` · Urefu: `{opt}` · "
+                            "Hakiki taarifa rasmi inapohitajika."
+                        )
+                        st.session_state.messages[-1] = {
+                            "role": "assistant",
+                            "content": reply_text,
+                            "meta": meta_caption,
+                            "error_details": None,
+                        }
+                    else:
+                        st.session_state.messages[-1]["error_details"] = error_details
+                    st.rerun()
 
 uploaded_image = st.file_uploader(
     "Pakia picha au screenshot (hiari)",
@@ -66,61 +155,62 @@ uploaded_image = st.file_uploader(
 prompt = st.chat_input("Uliza swali la kimasomo au dhana yoyote...")
 
 if prompt:
+    image_bytes = uploaded_image.getvalue() if uploaded_image is not None else None
+    mime_type = uploaded_image.type if uploaded_image is not None else None
+
     user_display = (
         prompt
-        if not uploaded_image
+        if uploaded_image is None
         else f"{prompt}\n\n*(Picha imeambatishwa: {uploaded_image.name})*"
     )
     st.session_state.messages.append({"role": "user", "content": user_display})
+    st.session_state.last_request = {
+        "prompt": prompt,
+        "image_bytes": image_bytes,
+        "mime_type": mime_type,
+    }
 
     with st.chat_message("user"):
         st.markdown(prompt)
         if uploaded_image is not None:
             st.image(uploaded_image, caption=uploaded_image.name, use_container_width=True)
 
-    # Andaa contents kwa ajili ya google-genai SDK
-    contents = [prompt]
-    if uploaded_image is not None:
-        image_bytes = uploaded_image.getvalue()
-        mime_type = uploaded_image.type or "image/jpeg"
-        contents.append(
-            types.Part.from_bytes(
-                data=image_bytes,
-                mime_type=mime_type,
-            )
-        )
+    contents = build_contents(prompt, image_bytes, mime_type)
 
     with st.chat_message("assistant"):
         with st.spinner("Tzaim AI anafikiri..."):
-            reply_text, used_model, error_details = generate_resilient_response(contents)
+            reply_text, used_model, error_details = generate_resilient_response(
+                contents, response_length
+            )
 
         if reply_text:
-            st.markdown(reply_text)
-            st.caption(
-                f"Modeli iliyotumika: `{used_model}` · Kumbuka: Tzaim AI ni msaidizi wa "
-                "kujifunzia na anaweza kukosea; hakiki taarifa rasmi kwenye miongozo au vyanzo halisi."
+            meta_caption = (
+                f"Modeli: `{used_model}` · Urefu: `{response_length}` · "
+                "Hakiki taarifa rasmi inapohitajika."
             )
+            st.markdown(reply_text)
+            st.caption(meta_caption)
             st.session_state.messages.append(
                 {
                     "role": "assistant",
                     "content": reply_text,
+                    "meta": meta_caption,
                     "error_details": None,
                 }
             )
+            st.rerun()
         else:
             friendly_msg = (
-                "Hali hii ni ya muda mfupi tu. Ili kutatua hili, subiri kwa sekunde chache "
-                "au jaribu kutuma tena swali lako.\n\n"
-                "> Pole Mkuu, imeshindikana kupata jibu sasa hivi. Jaribu tena baada ya sekunde chache."
+                "Pole Mkuu, imeshindikana kupata jibu sasa hivi. Jaribu tena baada ya sekunde chache."
             )
             st.markdown(friendly_msg)
-            with st.expander("Angalia maelezo ya hitilafu (kwa ajili ya kurekebisha)"):
+            with st.expander("Angalia maelezo ya hitilafu"):
                 st.code(error_details, language="text")
-
             st.session_state.messages.append(
                 {
                     "role": "assistant",
                     "content": friendly_msg,
+                    "meta": None,
                     "error_details": error_details,
                 }
             )
