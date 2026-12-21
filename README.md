@@ -1,2 +1,2 @@
-# CBE-assistant-
-CBE Assistant App
+# Tzaim – AI
+Tzaim AI App
