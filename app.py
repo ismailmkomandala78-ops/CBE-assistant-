@@ -30,9 +30,7 @@ def generate_resilient_response(contents):
                 response = client.models.generate_content(
                     model=model_name,
                     contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_INSTRUCTION,
-                    ),
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.1, max_output_tokens=400)
                 )
                 return response.text, model_name, None
             except APIError as e:
