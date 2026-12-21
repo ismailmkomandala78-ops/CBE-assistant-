@@ -14,6 +14,8 @@ MODELS_TO_TRY = [
     "gemini-3.8-flash",
 ]
 
+MAX_HISTORY_MESSAGES = 6
+
 LENGTH_PROFILES = {
     "Fupi": {
         "max_output_tokens": 300,
@@ -39,6 +41,11 @@ with st.sidebar:
         options=["Fupi", "Kawaida", "Kirefu"],
         index=1,
     )
+    use_memory = st.toggle(
+        "Kumbukumbu ya chat (6 za mwisho)",
+        value=True,
+        help="Hutuma ujumbe 6 wa mwisho pekee ili kubana MB na tokens.",
+    )
     if st.button("Futa historia ya chat", use_container_width=True):
         st.session_state.messages = []
         st.session_state.last_request = None
@@ -56,15 +63,33 @@ def build_system_instruction(length_label: str) -> str:
     )
 
 
-def build_contents(prompt_text: str, image_bytes=None, mime_type=None):
-    contents = [prompt_text]
+def build_contents(prompt_text: str, image_bytes=None, mime_type=None, history=None):
+    contents = []
+
+    if use_memory and history:
+        recent = history[-MAX_HISTORY_MESSAGES:]
+        for item in recent:
+            text = (item.get("raw_prompt") or item.get("content") or "").strip()
+            if not text:
+                continue
+            role = "user" if item.get("role") == "user" else "model"
+            contents.append(
+                types.Content(
+                    role=role,
+                    parts=[types.Part.from_text(text=text[:600])],
+                )
+            )
+
+    current_parts = [types.Part.from_text(text=prompt_text)]
     if image_bytes:
-        contents.append(
+        current_parts.append(
             types.Part.from_bytes(
                 data=image_bytes,
                 mime_type=mime_type or "image/jpeg",
             )
         )
+
+    contents.append(types.Content(role="user", parts=current_parts))
     return contents
 
 
@@ -123,10 +148,18 @@ for i, msg in enumerate(st.session_state.messages):
         if is_last_assistant:
             cols = st.columns(3)
             for idx, opt in enumerate(["Fupi", "Kawaida", "Kirefu"]):
-                if cols[idx].button(f"Badili: {opt}", key=f"rewrite_{opt}_{i}", use_container_width=True):
+                if cols[idx].button(
+                    f"Badili: {opt}",
+                    key=f"rewrite_{opt}_{i}",
+                    use_container_width=True,
+                ):
                     req = st.session_state.last_request
+                    prior_history = st.session_state.messages[:-2]
                     contents = build_contents(
-                        req["prompt"], req["image_bytes"], req["mime_type"]
+                        req["prompt"],
+                        req["image_bytes"],
+                        req["mime_type"],
+                        history=prior_history,
                     )
                     with st.spinner(f"Inaandika upya ({opt})..."):
                         reply_text, used_model, error_details = generate_resilient_response(
@@ -140,6 +173,7 @@ for i, msg in enumerate(st.session_state.messages):
                         st.session_state.messages[-1] = {
                             "role": "assistant",
                             "content": reply_text,
+                            "raw_prompt": reply_text[:600],
                             "meta": meta_caption,
                             "error_details": None,
                         }
@@ -163,7 +197,16 @@ if prompt:
         if uploaded_image is None
         else f"{prompt}\n\n*(Picha imeambatishwa: {uploaded_image.name})*"
     )
-    st.session_state.messages.append({"role": "user", "content": user_display})
+
+    prior_history = list(st.session_state.messages)
+
+    st.session_state.messages.append(
+        {
+            "role": "user",
+            "content": user_display,
+            "raw_prompt": prompt,
+        }
+    )
     st.session_state.last_request = {
         "prompt": prompt,
         "image_bytes": image_bytes,
@@ -175,7 +218,12 @@ if prompt:
         if uploaded_image is not None:
             st.image(uploaded_image, caption=uploaded_image.name, use_container_width=True)
 
-    contents = build_contents(prompt, image_bytes, mime_type)
+    contents = build_contents(
+        prompt,
+        image_bytes,
+        mime_type,
+        history=prior_history,
+    )
 
     with st.chat_message("assistant"):
         with st.spinner("Tzaim AI anafikiri..."):
@@ -194,11 +242,11 @@ if prompt:
                 {
                     "role": "assistant",
                     "content": reply_text,
+                    "raw_prompt": reply_text[:600],
                     "meta": meta_caption,
                     "error_details": None,
                 }
             )
-            st.rerun()
         else:
             friendly_msg = (
                 "Pole Mkuu, imeshindikana kupata jibu sasa hivi. Jaribu tena baada ya sekunde chache."
@@ -210,6 +258,7 @@ if prompt:
                 {
                     "role": "assistant",
                     "content": friendly_msg,
+                    "raw_prompt": "",
                     "meta": None,
                     "error_details": error_details,
                 }
